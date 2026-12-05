@@ -15,7 +15,7 @@
 
 static uint32_t s_freq;
 
-static inline void bitdelay(void) { for(volatile int i = 0; i < 5; i++) { } }
+static inline void bitdelay(void) { for(volatile int i = 0; i < (int)(5u * (CFW_HCLK / 120000000u)); i++) { } }   /* stock: 5 at 120 MHz */
 
 static void shift_out8(uint8_t b)
 {

@@ -4,6 +4,15 @@
 #define CFW_AT32F403A_H
 #include <stdint.h>
 
+/* HCLK (docs: shared/docs/OPTIMIZE.md). 120 MHz = stock. 240 MHz (make HCLK=240) keeps every bus / timer / peripheral
+ * clock identical: APB1 = APB2 = HCLK/4 = 60 MHz (stock: HCLK/2), timer clocks 2 x APB = 120 MHz, ADC = PCLK2/4 =
+ * 15 MHz, SysTick = HCLK/8 (reload doubles, same 5 ms tick); only CPU-timed waits (rf.c bitdelay) scale with it.
+ * Datasheet DS Ver 1.02 table 15: typ. Run current all peripherals enabled 59.0 mA @120 MHz, 93.8 mA @240 MHz. */
+#ifndef CFW_HCLK
+#define CFW_HCLK 120000000u
+#endif
+_Static_assert(CFW_HCLK == 120000000u || CFW_HCLK == 240000000u,
+               "CFW_HCLK: 120 MHz (stock) or 240 MHz (APB /4 keeps the stock 60 MHz peripheral clocks) only");
 #define REG32(a) (*(volatile uint32_t *)(uintptr_t)(a))
 #define REG16(a) (*(volatile uint16_t *)(uintptr_t)(a))
 #define REG8(a)  (*(volatile uint8_t  *)(uintptr_t)(a))
@@ -125,6 +134,9 @@ static inline void isb(void) { __asm volatile("isb" ::: "memory"); }
 #define ADC1_OSQ1     REG32(ADC1_BASE + 0x2C)
 #define ADC1_OSQ2     REG32(ADC1_BASE + 0x30)
 #define ADC1_OSQ3     REG32(ADC1_BASE + 0x34)
+#define ADC1_PSQ      REG32(ADC1_BASE + 0x38)    /* preempted sequence (F1 JSQR) */
+#define ADC1_PDT1     REG32(ADC1_BASE + 0x3C)    /* preempted data 1..4 (F1 JDR1..4) */
+#define ADC1_PDT2     REG32(ADC1_BASE + 0x40)
 #define ADC1_ODT_ADDR (ADC1_BASE + 0x4C)
 
 /* ---- DAC @0x40007400 ---- */

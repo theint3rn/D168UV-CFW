@@ -28,14 +28,21 @@ static inline bool gpio_read(uint32_t port, int pin) { return (*(volatile uint32
 #define LCD_H              160
 
 /* RAM: 224 KB (vs 768 KB on the D890UV) */
-#define ADC_FRAME_CH       3u              /* ch10 PC0 = RX audio (stock decoder input), ch11 PC1 = battery, ch12 PC2 */
+#define ADC_FRAME_CH       1u              /* ring = ch10 PC0 (RX audio, stock decoder input) only; ch11 PC1 battery and
+                                            * ch12 PC2 are the preempted group, converted after every scan (drivers/adc.c) */
 #define ADC_RING_FRAMES    3840u           /* 80 ms at 48 kHz, as the D890UV */
 #define DAC_RING           3840u
 /* TX audio = TMR4_CH4 PWM on PB9, period 2500 (48 kHz): ring holds CCR4 values */
 #define DAC_CODE(c)        ((uint16_t)(((uint32_t)(c) * 2500u + 2048u) >> 12))
 #define CFW_MCU_FM_TX      1               /* analog FM test tone through PB9 allowed on every build */
-#define CFW_DBG_SYM_SIZE   2048
+#if defined(CFW_EMU) || defined(CFW_DEBUG)
+#define CFW_DBG_SYM_SIZE   2048            /* demod symbol tap (hal/dsp_backend.c), read from RAM by a debugger */
+#else
+#define CFW_DBG_SYM_SIZE   16
+#endif
 #define CFW_GFX_ROWHASH    1               /* no 40 KB front buffer */
+#define CFW_GFX_PAL8       1               /* 8-bit palette back buffer (20 KB instead of 40 KB), gfx/gfx.c */
+#define CFW_C2_POOL        30736u          /* Codec 2 pool in the arena V slot: ARM high-water 30692 + 32 B cookie (M17) */
 #define CFW_NAND_CODEPLUG  0               /* stock D168 NAND channel layout not decoded: cfw codeplug or built-ins */
 
 /* emulator-only symbol FIFO (EMU=1 builds, emu/models/SymbolSource.cs): 0x5FFF0500 is the D168 I2C model */

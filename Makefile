@@ -37,6 +37,11 @@ ifeq ($(DEBUG),1)
 BUILD   := $(BUILD)_dbg
 KEEP_SWD := 1
 endif
+# HCLK=240: 240 MHz core clock (default 120 = stock); bus / timer / peripheral clocks stay the stock ones
+# (include/at32f403a.h). Own build dir: objects do not track CFLAGS.
+ifneq ($(HCLK),)
+BUILD   := $(BUILD)_hclk$(HCLK)
+endif
 # BUILD_SUFFIX=_x: own build dir (build_x/...) when several people build at once
 BUILD   := $(BUILD)$(BUILD_SUFFIX)
 TARGET  := $(BUILD)/cfw168
@@ -55,14 +60,29 @@ PROTO_SRCS := $(wildcard $(SH)/proto/dmr_nxdn/common/*.c $(SH)/proto/dmr_nxdn/dm
 PROTO_INC  := -I$(SH)/proto/dmr_nxdn/common -I$(SH)/proto/dmr_nxdn/dmr -I$(SH)/proto/dmr_nxdn/nxdn \
               -I$(SH)/proto/p25/include \
               -I$(SH)/proto/dstar_ysf/common -I$(SH)/proto/dstar_ysf/dstar -I$(SH)/proto/dstar_ysf/ysf
+# M17 (shared proto/m17) + Codec 2 (shared voc/codec2, LGPL-2.1: same files and flags as shared voc/codec2/cfw.mk, which
+# the D890UV Makefile includes; keep the two in step). Codec 2 state lives in the per-mode arena (hal/mode_arena.c).
+C2_DIR  := $(SH)/voc/codec2
+C2_UP   := $(C2_DIR)/upstream
+C2_SRCS := $(addprefix $(C2_UP)/,codec2.c codec2_fft.c kiss_fft.c kiss_fftr.c interp.c lpc.c lsp.c nlp.c phase.c \
+             postfilter.c quantise.c sine.c pack.c) \
+           $(C2_DIR)/gen/codebook.c $(C2_DIR)/gen/codebookd.c $(C2_DIR)/c2_stubs.c $(C2_DIR)/c2_alloc.c \
+           $(C2_DIR)/voc_codec2.c
+PROTO_SRCS += $(wildcard $(SH)/proto/m17/src/*.c) $(C2_SRCS)
+PROTO_INC  += -I$(SH)/proto/m17/include -I$(C2_DIR) -I$(C2_UP)
+$(BUILD)/$(C2_DIR)/%.o: CFLAGS += -DCODEC2_MODE_EN_DEFAULT=0 -DCODEC2_MODE_3200_EN=1 -DCODEC2_MODE_1600_EN=1
+$(BUILD)/$(C2_UP)/%.o $(BUILD)/$(C2_DIR)/gen/%.o $(BUILD)/$(C2_DIR)/c2_stubs.o: \
+    CFLAGS += -include $(C2_DIR)/c2_port.h -Wno-unused-variable
 SRCS += $(PROTO_SRCS)
 
 INC  := -Iinclude -Ihal -Idrivers -I$(SH)/hal -I$(SH)/gfx -I$(SH)/app -I$(SH)/dsp -I$(SH)/voc -I$(SH)/voc/imbe $(PROTO_INC)
 
 CPU    := -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
-CFLAGS := $(CPU) -std=gnu11 -Os -g3 -Wall -Wextra -Wno-override-init -Wno-unused-parameter \
-          -ffunction-sections -fdata-sections -fno-common -ffreestanding $(INC)
-LDFLAGS := $(CPU) -T ld/at32f403a_cfw.ld -nostartfiles -Wl,--gc-sections -Wl,-Map=$(TARGET).map \
+# COLD_OPT: optimisation of everything outside HOT_CFLAGS (docs/OPTIMIZE.md "Size")
+COLD_OPT ?= -Os
+CFLAGS := $(CPU) -std=gnu11 $(COLD_OPT) -g3 -Wall -Wextra -Wno-override-init -Wno-unused-parameter \
+          -ffunction-sections -fdata-sections -fno-common -ffreestanding -DCFW_MODE_ARENA -DCFW_SHARED_CRYPTO_TABLES $(INC)
+LDFLAGS := $(CPU) -Lld -T ld/at32f403a_cfw.ld -nostartfiles -Wl,--gc-sections -Wl,-Map=$(TARGET).map \
            -Wl,--print-memory-usage --specs=nano.specs --specs=nosys.specs
 
 ifeq ($(EMU),1)
@@ -107,6 +127,9 @@ endif
 ifeq ($(DEBUG),1)
 CFLAGS += -DCFW_RTT -DCFW_DEBUG
 endif
+ifneq ($(HCLK),)
+CFLAGS += -DCFW_HCLK=$(HCLK)000000u
+endif
 
 OBJS := $(patsubst %.c,$(BUILD)/%.o,$(SRCS))
 FPU_OPT := -fbuiltin -fno-math-errno -fsingle-precision-constant
@@ -114,6 +137,14 @@ $(BUILD)/$(SH)/dsp/%.o: CFLAGS += $(FPU_OPT)
 $(BUILD)/$(SH)/voc/%.o: CFLAGS += $(FPU_OPT)
 $(BUILD)/$(SH)/hal/dsp_backend.o: CFLAGS += $(FPU_OPT)
 $(BUILD)/$(SH)/hal/voice.o: CFLAGS += $(FPU_OPT)
+# hot code: -O2 for the objects that carry the CPU time (profiler, docs/OPTIMIZE.md); the rest -Os. Objects with a
+# tiny CPU share (Codec 2 quantise / codec2 / sine / lpc ..., voice.c, voc_imbe.c) and the protocol libraries stay -Os:
+# -O2 there cost ~20 KB for < 2 % CPU. The objects do not track CFLAGS: try other values with an own BUILD_SUFFIX.
+HOT_CFLAGS ?= -O2
+HOT_OBJS := dsp/dsp_demod.o dsp/dsp_mod.o gfx/gfx.o hal/dsp_backend.o voc/tonemeter.o voc/voc_sine.o \
+           voc/imbe/imbe_dec.o voc/imbe/imbe_enc.o voc/codec2/upstream/kiss_fft.o voc/codec2/upstream/kiss_fftr.o \
+           voc/codec2/upstream/nlp.o voc/codec2/upstream/lsp.o
+$(addprefix $(BUILD)/$(SH)/,$(HOT_OBJS)): CFLAGS += $(HOT_CFLAGS)
 DEPS := $(OBJS:.o=.d)
 
 all: $(TARGET).elf $(TARGET).bin
@@ -122,11 +153,12 @@ $(BUILD)/%.o: %.c Makefile
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
-$(TARGET).elf: $(OBJS) ld/at32f403a_cfw.ld
+$(TARGET).elf: $(OBJS) ld/at32f403a_cfw.ld ld/hot_d168.ld
 	$(CC) $(LDFLAGS) $(OBJS) -o $@ -lm -lgcc
 	$(SIZE) $@
 	@$(CROSS)nm $@ | grep -q " FUN_08013d30$$" || (echo "missing delay_us alias FUN_08013d30" && false)
 	@$(CROSS)nm $@ | grep -q " FUN_0807bca8$$" || (echo "missing RF read alias FUN_0807bca8" && false)
+	@python3 $(SH)/tools/arena_check.py $(TARGET).map || (rm -f $@ && false)   # per-mode RAM must sit in the arena (hal/mode_arena.h)
 
 $(TARGET).bin: $(TARGET).elf
 	$(OBJCOPY) -O binary $< $@

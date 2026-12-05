@@ -42,9 +42,15 @@ void clock_init(void)
     uint32_t cfg = CRM_CFG;
     cfg &= ~((0xFu << 4) | (7u << 8) | (7u << 11) | (3u << 14) | (1u << 16) | (1u << 17) | (0xFu << 18) |
              (1u << 28) | (3u << 29) | (1u << 31));
-    cfg |= (4u << 8) | (4u << 11);                              /* APB1 /2, APB2 /2, AHB /1 */
-    cfg |= 1u << 14;                                            /* ADC /4 */
-    if(ok) { cfg |= (1u << 16) | (8u << 18) | (1u << 31); }    /* PLL from HEXT, x10, range > 72 MHz */
+    /* APB1 = APB2 = 60 MHz at any CFW_HCLK: /2 at 120 MHz (stock), /4 at 240 MHz (APBxDIV 4 = /2, 5 = /4) */
+    uint32_t apb = CFW_HCLK == 240000000u ? 5u : 4u;
+    cfg |= (apb << 8) | (apb << 11);                            /* APB1, APB2, AHB /1 */
+    cfg |= 1u << 14;                                            /* ADC /4 (of PCLK2 60 MHz = 15 MHz) */
+    /* PLL multiplier m = HCLK / 12 MHz, 6-bit code {PLLMULT_H [30:29], PLLMULT_L [21:18]} (RM 4.3.2): m - 2 up to x15
+     * (x10 = 8, stock), x16 = 14/15, m - 1 from x17 (x20 = 0b010011 -> L 3, H 1) */
+    const uint32_t m = CFW_HCLK / 12000000u;
+    const uint32_t mf = m <= 15u ? m - 2u : m - 1u;
+    if(ok) { cfg |= (1u << 16) | ((mf & 0xFu) << 18) | ((mf >> 4) << 29) | (1u << 31); }   /* HEXT, x m, range > 72 MHz */
     CRM_CFG = cfg;
     if(ok) {
         CRM_CTRL |= 1u << 24;                                   /* PLLEN */

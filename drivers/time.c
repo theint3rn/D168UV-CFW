@@ -6,7 +6,7 @@
 
 volatile uint32_t g_ticks;
 
-#define SYSTICK_HZ   15000000u
+#define SYSTICK_HZ   (CFW_HCLK / 8u)          /* 15 MHz at the stock 120 MHz */
 #define TICK_RELOAD  (SYSTICK_HZ / 1000u * HAL_TICK_MS)
 
 void time_init(void)

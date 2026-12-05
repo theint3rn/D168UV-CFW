@@ -96,6 +96,23 @@ void lcd_fill(int x0, int y0, int x1, int y1, uint16_t c)
     s_busy = false;
 }
 
+/* shared gfx/gfx.c with CFW_GFX_PAL8: 8-bit back buffer + RGB565 palette */
+void lcd_blit_pal8(int x0, int y0, int x1, int y1, const uint8_t *fb, int stride, const uint16_t *pal)
+{
+    s_busy = true;
+    window(x0, y0, x1, y1);
+    for(int x = x0; x <= x1; x++) {
+        const uint8_t *p = fb + y0 * stride + x;
+        for(int y = y0; y <= y1; y++, p += stride) {
+            uint16_t c = pal[*p];
+            data((uint8_t)(c >> 8));
+            data((uint8_t)c);
+        }
+    }
+    end();
+    s_busy = false;
+}
+
 void lcd_blit(int x0, int y0, int x1, int y1, const uint16_t *fb, int stride)
 {
     s_busy = true;

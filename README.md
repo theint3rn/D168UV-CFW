@@ -36,9 +36,11 @@ protos/). The shared sources got small `#ifndef` hooks so a board can override a
 |---|---|---|
 | `LCD_W` / `LCD_H` | 128 / 160 | portrait panel (stock D168 screen) |
 | `CFW_BOARD_GPIO_INLINE` + `gpio_set/clr/read` | F1 SCR / CLR / IDT | AT32 GPIO register layout |
-| `ADC_FRAME_CH`, `ADC_RING_FRAMES`, `DAC_RING` | 3, 3840, 3840 | 3-channel scan; RAM |
+| `ADC_FRAME_CH`, `ADC_RING_FRAMES`, `DAC_RING` | 1, 3840, 3840 | ring = ch10 only, battery / ch12 in the preempted group; RAM (`docs/RAM.md`) |
 | `CFW_GFX_ROWHASH` | 1 | no 40 KB front framebuffer (row hashes instead) |
-| `CFW_DBG_SYM_SIZE` | 2048 | RAM |
+| `CFW_GFX_PAL8` | 1 | 8-bit palette back buffer (20 KB instead of 40 KB, exact colours) |
+| `CFW_C2_POOL` | 30736 | Codec 2 (M17) pool = V slot of the per-mode RAM arena (`-DCFW_MODE_ARENA` in the Makefile; shared `docs/MODE_ARENA.md`) |
+| `CFW_DBG_SYM_SIZE` | 2048 (`EMU=1` / `DEBUG=1`), else 16 | RAM |
 | `CFW_NAND_CODEPLUG` | 0 | stock D168 NAND channel layout not decoded: D8CP codeplug or built-ins |
 | `CFWCP_BASE/SIZE/PAGE`, `CFW_FLASH_EXTERNAL` | 0x080A0000, 384 KB, 8 KB | codeplug region + AT32 flash driver |
 | `CFWCP_MODEL_ID` | 1 (D890UV default 0) | codeplug header u16 @18 must match, else the codeplug is ignored |
@@ -52,7 +54,7 @@ protos/). The shared sources got small `#ifndef` hooks so a board can override a
 
 ```sh
 cd D168UV/cfw
-make            # build/cfw168.elf / .bin (load at 0x08004000)       ~145 KB flash, ~170 KB RAM (of 224)
+make            # build/cfw168.elf / .bin (load at 0x08004000)       ~265 KB flash, ~151 KB RAM (of 224)
 make EMU=1      # build_emu/: + symbol-FIFO demod backend (emulator only, never flash)
 make HW=1       # build_hw/: no settings/codeplug flash writes, digital-mode TX compiled out (FM tone via PB9 stays), CPS link off
 make HW=1 HW_DTX=1  # + digital-mode TX through PB9 PWM: DUMMY LOAD ONLY, not bench-tested
@@ -138,6 +140,10 @@ description and settings table in `shared/README.md` "UI v0.3"). The Makefile no
   (looks like TX, not proven). Stock has no percent: every percent is assumed. PE15 is set from 8.40 V and cleared below
   8.21 V (purpose unknown). 128 px bar: "100%" at x 103, volts at x 83; with Percent the volts give way to LOCK + SCAN.
   LOCK + SCN / MON just touches the volts; with Icon, LOCK + SCAN overlaps them (as before). `screens/battery_percent.png`.
+* Colour themes (shared `app/theme.c`, `shared/README.md` "Colour themes"): Settings > Theme (Default, Dark, Light, High
+  contrast, Custom = codeplug section 17 from the CPS). With the 8-bit palette back buffer (`CFW_GFX_PAL8`) a theme change
+  empties the palette at the next `gfx_clear()` and redraws everything (`gfx_palette_reset()`); +68 B RAM, +1 KB flash.
+  Shots: `shared/screens/theme_<ocean|rose|forest>_d168.png`.
 * Key functions: only the two side keys, `Key PF1` (slot P1) and `Key PF2` (slot P2) appear in Settings; PF1 long =
   mode list as before.
 * Backlight (v0.4): PB0 = TMR8_CH2N PWM, levels 1100/1200/1300/1400/4095 of 0xFFF as stock (FUN_0803fb58 / FUN_0808d0a4).
@@ -146,7 +152,12 @@ description and settings table in `shared/README.md` "UI v0.3"). The Makefile no
   GPS: USART2 PA2 (AF) / PA3 (input pull-down) as the stock leaves them; GPS power switch not mapped.
 * RTC: `drivers/rtc.c` (32-bit counter CNTH/CNTL = local time, written with DBP + CNF). GPS: USART2 9600 RX interrupt
   (`drivers/uart.c`, vector IRQ 38), pins not configured (emulator `Gps168.cs` feeds it).
-* RAM 186.8 KB / 224 KB (+16.8 KB: codeplug page buffer 8 KB, journal 2 KB, SMS/call log, DMR data bursts).
+* RAM (2026-12-04, `docs/RAM.md`): plain build 148 KB static, 76 KB free for the stack (was 18 KB); every build
+  keeps at least 68 KB free. Stack high-water mark in `g_stack_free_min` (painted at reset, deepest seen ~11 KB).
+* Per-mode RAM arena + M17 (2026-12-04, shared `../../D890UV/D890UV_src/cfw/docs/MODE_ARENA.md`): protocol states
+  (P slot 9808 B) and MCU vocoders (V slot 30736 B: sine / IMBE / Codec 2) are handed over on a mode change, FM hands
+  them back. M17 (Codec 2 3200 / 1600) is now built in (built-in "M17 SMPLX" offset 19): plain build 154216 B static,
+  75160 B free; lowest of all builds 67576 B (`EMU=1 DEBUG=1`). Stack: >= 58800 B never used (M17 TX deepest).
 
 Emulator results (D168UV/emu, made-up data only: `shared/tools/ui3_shots.sh d168` re-makes `screens/ui3_*.png`):
 zones / channels / contacts, scan with nuisance delete + monitor (`ui3_scan.png`), call log + call back
@@ -314,5 +325,5 @@ files made from your own radio package (see the emulator README). Flashing a rea
 ## License
 
 Copyright (C) 2026 theint3rn. Released under the GNU General Public License v3.0, see `LICENSE`.
-Files that carry their own notice keep it (in the CFW repositories, the IMBE vocoder tables/decoder derived from mbelib are under the ISC
-license, notice in those files).
+Files that carry their own notice keep it. In the CFW repositories: the IMBE vocoder tables/decoder derived from mbelib are under
+the ISC license (notice in those files), and the Codec 2 code in `voc/codec2` is under the GNU LGPL 2.1 (`voc/codec2/COPYING`).
