@@ -38,7 +38,10 @@
     *shared/voc/voc_sine.o(.text.voc_sine_encode)   /* 2.967 % of the instructions, 1968 B */
     *src/m17_fec.o(.text.m17_viterbi_punct.part.0)   /* 0.698 % of the instructions, 468 B */
     *shared/hal/modem.o(.text.pf_voice_tx)   /* 0.006 % of the instructions, 4 B */
-    *upstream/kiss_fft.o(.text.kf_work)   /* 2.497 % of the instructions, 1700 B */
+    *codec2/c2_fft.o(.text.cfft)   /* replaces kiss_fft kf_work (2.497 %, 1700 B): c2_fft.c 2026-12-10, 616 B */
+    *codec2/c2_fft.o(.rodata.k_c2fft_tw)   /* its twiddle table (kiss_fft kept them in RAM), 3072 B */
+    *codec2/c2_fft.o(.text.c2fft_inplace)   /* 160 B */
+    *codec2/c2_fft.o(.text.real_post)   /* 204 B */
     *upstream/lsp.o(.text.cheb_poly_eva)   /* 0.167 % of the instructions, 116 B */
     *imbe/imbe_dec.o(.text.osc_add)   /* 1.043 % of the instructions, 764 B */
     *drivers/time.o(.text.SysTick_Handler)   /* 0.019 % of the instructions, 16 B */
@@ -66,7 +69,7 @@
     *shared/app/cfwcp.o(.text.cfwcp_valid)   /* 0.019 % of the instructions, 32 B */
     *src/p25_fec.o(.text.p25_bits_put)   /* 0.037 % of the instructions, 68 B */
     *upstream/nlp.o(.text.nlp)   /* 0.406 % of the instructions, 752 B */
-    *upstream/kiss_fftr.o(.text.kiss_fftr)   /* 0.112 % of the instructions, 212 B */
+    *codec2/c2_fft.o(.text.c2fftr)   /* replaces kiss_fftr (0.112 %, 212 B) */
     *src/p25_fec.o(.text.p25_pn_bits)   /* 0.027 % of the instructions, 52 B */
     *shared/gfx/gfx.o(.text.fmt_s)   /* 0.012 % of the instructions, 24 B */
     *src/p25_fec.o(.text.p25_rs_encode)   /* 0.220 % of the instructions, 428 B */
@@ -101,7 +104,7 @@
     *imbe/imbe_dec.o(.text.imbe_w0_of_b0)   /* 0.010 % of the instructions, 36 B */
     *shared/gfx/gfx.o(.text.pal_index)   /* 0.099 % of the instructions, 356 B */
     *protos/proto_dstar.o(.text.ds_symbols)   /* 0.007 % of the instructions, 24 B */
-    *upstream/kiss_fftr.o(.text.kiss_fftri)   /* 0.051 % of the instructions, 196 B */
+    *codec2/c2_fft.o(.text.c2fftri)   /* replaces kiss_fftri (0.051 %, 196 B) */
     *common/dv_common.o(.text.dv_unpack_msb)   /* 0.013 % of the instructions, 52 B */
     *shared/gfx/gfx.o(.text.gfx_text_width)   /* 0.009 % of the instructions, 36 B */
     *upstream/quantise.o(.text.quantise)   /* 0.054 % of the instructions, 228 B */

@@ -42,7 +42,7 @@ static inline bool gpio_read(uint32_t port, int pin) { return (*(volatile uint32
 #endif
 #define CFW_GFX_ROWHASH    1               /* no 40 KB front buffer */
 #define CFW_GFX_PAL8       1               /* 8-bit palette back buffer (20 KB instead of 40 KB), gfx/gfx.c */
-#define CFW_C2_POOL        30736u          /* Codec 2 pool in the arena V slot: ARM high-water 30692 + 32 B cookie (M17) */
+#define CFW_C2_POOL        11264u          /* Codec 2 pool in the arena V slot: ARM high-water 11204 (c2_fft) + 32 B cookie (M17) */
 #define CFW_NAND_CODEPLUG  0               /* stock D168 NAND channel layout not decoded: cfw codeplug or built-ins */
 
 /* emulator-only symbol FIFO (EMU=1 builds, emu/models/SymbolSource.cs): 0x5FFF0500 is the D168 I2C model */
