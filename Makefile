@@ -148,7 +148,7 @@ $(BUILD)/$(SH)/hal/voice.o: CFLAGS += $(FPU_OPT)
 HOT_CFLAGS ?= -O2
 HOT_OBJS := dsp/dsp_demod.o dsp/dsp_mod.o gfx/gfx.o hal/dsp_backend.o voc/tonemeter.o voc/voc_sine.o \
            voc/imbe/imbe_dec.o voc/imbe/imbe_enc.o voc/codec2/c2_fft.o \
-           voc/codec2/upstream/nlp.o voc/codec2/upstream/lsp.o
+           voc/codec2/upstream/nlp.o voc/codec2/upstream/lsp.o app/pocsag_rx.o
 $(addprefix $(BUILD)/$(SH)/,$(HOT_OBJS)): CFLAGS += $(HOT_CFLAGS)
 DEPS := $(OBJS:.o=.d)
 

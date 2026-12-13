@@ -48,6 +48,8 @@
     *shared/hal/voc_sct.o(.text.sct_chip_ok)   /* 0.045 % of the instructions, 44 B */
     *shared/hal/voice.o(.text.backend_for)   /* 0.132 % of the instructions, 140 B */
     *shared/app/aprs_rx.o(.text.aprs_rx_sample)   /* 1.126 % of the instructions, 1200 B */
+    *shared/app/pocsag_rx.o(.text.pocsag_rx_block)   /* POCSAG demodulators, every 16 kHz sample on wide FM */
+    *shared/app/pocsag_rx.o(.text.ch_block)
     *shared/hal/voice.o(.text.tx_audio)   /* 0.235 % of the instructions, 252 B */
     *common/conv.o(.text.conv_k5_decode)   /* 0.406 % of the instructions, 436 B */
     *src/p25_fec.o(.text.p25_bits_get)   /* 0.043 % of the instructions, 48 B */
