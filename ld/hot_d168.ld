@@ -71,7 +71,7 @@
     *shared/app/cfwcp.o(.text.cfwcp_valid)   /* 0.019 % of the instructions, 32 B */
     *src/p25_fec.o(.text.p25_bits_put)   /* 0.037 % of the instructions, 68 B */
     *upstream/nlp.o(.text.nlp)   /* 0.406 % of the instructions, 752 B */
-    *codec2/c2_fft.o(.text.c2fftr)   /* replaces kiss_fftr (0.112 %, 212 B) */
+    *codec2/c2_fft.o(.text.c2fftr_lpc)   /* decoder LPC spectra (was c2fftr, 2026-12-13; c2fftr: kiss_fftr 0.112 %) */
     *src/p25_fec.o(.text.p25_pn_bits)   /* 0.027 % of the instructions, 52 B */
     *shared/gfx/gfx.o(.text.fmt_s)   /* 0.012 % of the instructions, 24 B */
     *src/p25_fec.o(.text.p25_rs_encode)   /* 0.220 % of the instructions, 428 B */

@@ -72,7 +72,7 @@ C2_SRCS := $(addprefix $(C2_UP)/,codec2.c codec2_fft.c interp.c lpc.c lsp.c nlp.
            $(C2_DIR)/voc_codec2.c $(C2_DIR)/c2_fft.c
 PROTO_SRCS += $(wildcard $(SH)/proto/m17/src/*.c) $(C2_SRCS)
 PROTO_INC  += -I$(SH)/proto/m17/include -I$(C2_DIR) -I$(C2_UP)
-$(BUILD)/$(C2_DIR)/%.o: CFLAGS += -DCFW_C2_FFT -DCODEC2_MODE_EN_DEFAULT=0 -DCODEC2_MODE_3200_EN=1 -DCODEC2_MODE_1600_EN=1
+$(BUILD)/$(C2_DIR)/%.o: CFLAGS += -DCFW_C2_FFT -DCFW_C2_FAST -DCODEC2_MODE_EN_DEFAULT=0 -DCODEC2_MODE_3200_EN=1 -DCODEC2_MODE_1600_EN=1
 $(BUILD)/$(C2_UP)/%.o $(BUILD)/$(C2_DIR)/gen/%.o $(BUILD)/$(C2_DIR)/c2_stubs.o: \
     CFLAGS += -include $(C2_DIR)/c2_port.h -Wno-unused-variable
 SRCS += $(PROTO_SRCS)
